@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMBHORE AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand-gray-900': '#121212',
+                        'brand-gray-800': '#1e1e1e',
+                        'brand-gray-700': '#2c2c2c',
+                        'brand-gray-600': '#3a3a3a',
+                        'brand-blue': '#4a90e2',
+                        'brand-purple': '#7f5afc', /* New accent color */
+                        'brand-blue-light': '#66e0ff', /* New accent color */
+                    }
+                },
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #121212; /* brand-gray-900 */
+        }
+        /* Custom scrollbar for chat */
+        #chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-container::-webkit-scrollbar-track {
+            background: #1e1e1e; /* brand-gray-800 */
+        }
+        #chat-container::-webkit-scrollbar-thumb {
+            background: #3a3a3a; /* brand-gray-600 */
+            border-radius: 3px;
+        }
+        #chat-container::-webkit-scrollbar-thumb:hover {
+            background: #4a4a4a;
+        }
+        
+        /* For styling the markdown-like content */
+        .prose p { margin-bottom: 0.5rem; }
+        .prose ul, .prose ol { margin-left: 1.5rem; margin-bottom: 0.5rem; }
+        .prose li { margin-bottom: 0.25rem; }
+        .prose strong, .prose b { font-weight: 600; }
+        .prose code {
+            background-color: #1e1e1e;
+            padding: 0.125rem 0.25rem;
+            border-radius: 0.25rem;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .prose pre {
+            background-color: #1e1e1e;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .prose pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+
+        /* Gradient for header */
+        .header-gradient {
+            background: linear-gradient(90deg, var(--tw-colors-brand-purple) 0%, var(--tw-colors-brand-blue) 100%);
+        }
+        /* Gradient for AI message bubbles */
+        .ai-message-gradient {
+            background: linear-gradient(135deg, var(--tw-colors-brand-blue) 0%, var(--tw-colors-brand-purple) 100%);
+            color: #ffffff; /* Ensure text is white on gradient */
+        }
+        /* AI avatar background */
+        .ai-avatar-bg {
+            background: linear-gradient(45deg, var(--tw-colors-brand-blue-light) 0%, var(--tw-colors-brand-blue) 100%);
+            color: #1e1e1e; /* Dark text for contrast */
+        }
+    </style>
+</head>
+<body class="bg-brand-gray-900 text-gray-200 flex items-center justify-center min-h-screen antialiased">
+
+    <div class="flex flex-col w-full max-w-3xl h-screen md:h-[90vh] bg-brand-gray-800 md:rounded-2xl shadow-2xl overflow-hidden">
+        
+        <!-- Header --><header class="p-4 border-b border-brand-gray-700 flex items-center justify-center space-x-3 relative header-gradient">
+            <!-- New Logo SVG --><svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2Z" fill="url(#paint0_linear)"/>
+                <!-- Replaced plus sign with the letter 'A' -->
+                <text x="12" y="13" 
+                      font-family="Inter, sans-serif" 
+                      font-size="14" 
+                      font-weight="bold" 
+                      fill="white" 
+                      text-anchor="middle" 
+                      dominant-baseline="central">A</text>
+                <defs>
+                    <linearGradient id="paint0_linear" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#8a2387"/>
+                        <stop offset="0.5" stop-color="#e94057"/>
+                        <stop offset="1" stop-color="#f27121"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <h1 class="text-xl font-semibold text-center text-white">
+                AMBHORE AI
+            </h1>
+        </header>
+
+        <!-- Chat Container --><div id="chat-container" class="flex-1 p-4 space-y-6 overflow-y-auto">
+            <!-- Initial Message --><div class="flex items-start space-x-3">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-semibold flex-shrink-0 ai-avatar-bg">AI</div>
+                <div class="max-w-lg p-3 rounded-lg ai-message-gradient">
+                    <p>Hello! I'm AMBHORE AI. How can I help you today?</p>
+                </div>
+            </div>
+            <!-- Messages will be injected here --></div>
+
+        <!-- Loading Indicator --><div id="loading-indicator" class="hidden p-4 text-center">
+            <div class="flex items-center justify-center space-x-2">
+                <div class="w-2 h-2 bg-brand-blue rounded-full animate-pulse" style="animation-delay: 0s;"></div>
+                <div class="w-2 h-2 bg-brand-blue rounded-full animate-pulse" style="animation-delay: 0.2s;"></div>
+                <div class="w-2 h-2 bg-brand-blue rounded-full animate-pulse" style="animation-delay: 0.4s;"></div>
+                <span class="text-sm text-gray-400">Searching the web...</span>
+            </div>
+        </div>
+
+        <!-- Input Form --><form id="chat-form" class="p-4 border-t border-brand-gray-700">
+            <div class="flex items-center space-x-3 bg-brand-gray-700 rounded-lg p-2">
+                <input type="text" id="prompt-input" class="flex-1 p-3 bg-transparent rounded-lg focus:outline-none text-gray-100 placeholder-gray-500" placeholder="Ask a question..." autocomplete="off">
+                <button type="submit" id="submit-button" class="p-3 bg-brand-blue hover:bg-opacity-90 rounded-lg text-white font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-brand-gray-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const chatContainer = document.getElementById('chat-container');
+            const chatForm = document.getElementById('chat-form');
+            const promptInput = document.getElementById('prompt-input');
+            const submitButton = document.getElementById('submit-button');
+            const loadingIndicator = document.getElementById('loading-indicator');
+
+            // --- API Configuration ---
+            const apiKey = "AIzaSyA0iryt2Rd3f1YJOlmfNp4cuPXktBrhQGg"; // Leave empty, will be handled by the environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            // --- Chat State ---
+            let chatHistory = [];
+            // --- Updated System Prompt ---
+            const systemPrompt = "You are a helpful and knowledgeable assistant named AMBHORE AI. You were created by Yash Vinod Ambhore. You must answer the user's questions based on the provided search results. Your answers should be comprehensive and cite your sources. Format your response in simple markdown (e.g., using **bold**, *italics*, and bullet points). If asked who created you or who Yash Vinod Ambhore is, you must state that you were created by Yash Vinod Ambhore.";
+
+            // --- Event Listeners ---
+            chatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const userQuery = promptInput.value.trim();
+                if (userQuery && !submitButton.disabled) {
+                    displayMessage(userQuery, 'user');
+                    chatHistory.push({ role: "user", parts: [{ text: userQuery }] });
+                    promptInput.value = '';
+                    runQuery(userQuery);
+                }
+            });
+
+            /**
+             * Toggles the loading state of the UI
+             * @param {boolean} isLoading
+             */
+            function toggleLoading(isLoading) {
+                if (isLoading) {
+                    loadingIndicator.classList.remove('hidden');
+                    promptInput.disabled = true;
+                    submitButton.disabled = true;
+                } else {
+                    loadingIndicator.classList.add('hidden');
+                    promptInput.disabled = false;
+                    submitButton.disabled = false;
+                    promptInput.focus();
+                }
+            }
+
+            /**
+             * Renders a message in the chat container
+             * @param {string} message The text content of the message
+             * @param {'user' | 'model'} sender The sender of the message
+             * @param {Array<{uri: string, title: string}>} [sources] Optional array of sources
+             */
+            function displayMessage(message, sender, sources = []) {
+                const messageWrapper = document.createElement('div');
+                messageWrapper.className = `flex items-start space-x-3 ${sender === 'user' ? 'justify-end' : ''}`;
+                
+                // Avatar
+                const avatar = document.createElement('div');
+                avatar.className = `w-8 h-8 rounded-full flex items-center justify-center font-semibold flex-shrink-0 ${sender === 'user' ? 'bg-brand-blue text-white' : 'ai-avatar-bg'}`;
+                avatar.textContent = sender === 'user' ? 'You' : 'AI';
+                
+                // Message Bubble
+                const messageBubble = document.createElement('div');
+                messageBubble.className = `max-w-lg p-3 rounded-lg ${sender === 'user' ? 'bg-brand-blue text-white' : 'ai-message-gradient'}`;
+                
+                // Simple Markdown-to-HTML
+                messageBubble.innerHTML = simpleMarkdownToHtml(message);
+                messageBubble.classList.add('prose'); // Add prose for styling
+
+                if (sender === 'user') {
+                    messageWrapper.appendChild(messageBubble);
+                    messageWrapper.appendChild(avatar);
+                } else {
+                    messageWrapper.appendChild(avatar);
+                    messageWrapper.appendChild(messageBubble);
+                }
+                
+                chatContainer.appendChild(messageWrapper);
+
+                // Display sources if they exist
+                if (sources.length > 0) {
+                    const sourcesWrapper = document.createElement('div');
+                    sourcesWrapper.className = 'flex items-start space-x-3';
+                    
+                    // Empty div for avatar spacing
+                    sourcesWrapper.appendChild(document.createElement('div')).className = 'w-8 flex-shrink-0';
+                    
+                    const sourcesContainer = document.createElement('div');
+                    sourcesContainer.className = 'max-w-lg p-3 mt-2 rounded-lg bg-brand-gray-700 text-gray-300 text-sm';
+                    sourcesContainer.innerHTML = '<h4 class="font-semibold mb-2 text-gray-400">Sources:</h4>';
+                    
+                    const sourcesList = document.createElement('ol');
+                    sourcesList.className = 'list-decimal list-inside space-y-1';
+                    
+                    sources.forEach(source => {
+                        const li = document.createElement('li');
+                        const a = document.createElement('a');
+                        a.href = source.uri;
+                        a.textContent = source.title || new URL(source.uri).hostname;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'text-brand-blue-light hover:underline'; /* Changed source link color */
+                        li.appendChild(a);
+                        sourcesList.appendChild(li);
+                    });
+                    
+                    sourcesContainer.appendChild(sourcesList);
+                    sourcesWrapper.appendChild(sourcesContainer);
+                    chatContainer.appendChild(sourcesWrapper);
+                }
+
+                // Scroll to bottom
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+            
+            /**
+             * Converts basic Markdown to HTML. This is a simple parser.
+             * @param {string} text
+             * @returns {string} HTML string
+             */
+            function simpleMarkdownToHtml(text) {
+                let html = text
+                    .replace(/</g, '&lt;') // Escape HTML
+                    .replace(/>/g, '&gt;')
+                    .replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>') // Bold + Italic
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+                    .replace(/\*(?!\*)(.*?)\*(?!\*)/g, '<em>$1</em>')   // Italic
+                    .replace(/`([^`]+)`/g, '<code>$1</code>') // Inline code
+                    .replace(/\n/g, '<br>'); // Newlines
+
+                // Handle lists (simple version)
+                if (text.includes('\n* ')) {
+                    html = html.replace(/<br>\* (.*?)(?=<br>|$)/g, '<li>$1</li>');
+                    html = `<ul>${html.replace(/^(?!<li>)(.*?)<li>/s, '$1<ul><li>')}</ul>`;
+                    html = html.replace(/<\/li>(?!<li>)/g, '</li></ul>');
+                }
+
+                return html;
+            }
+
+            /**
+             * Main function to call the Gemini API
+             * @param {string} userQuery The user's query
+             */
+            async function runQuery(userQuery) {
+                toggleLoading(true);
+
+                // --- Easter Egg Check ---
+                // Normalize query to catch variations
+                const normalizedQuery = userQuery.toLowerCase().trim().replace(/[^a-z0-9\s]/g, '');
+                const triggerPhrases = [
+                    'who invented ambhore ai',
+                    'who created ambhore ai',
+                    'who is the creator of ambhore ai',
+                    'who made ambhore ai',
+                    'who is yash vinod ambhore'
+                ];
+                
+                if (triggerPhrases.includes(normalizedQuery)) {
+                    // Bypass API and give the canned response - now a passage
+                    const responseText = "I am AMBHORE AI, a creation of Yash Vinod Ambhore. He designed me to be a helpful and knowledgeable assistant, capable of accessing and processing real-time information from the internet to answer your questions. My purpose is to provide comprehensive and accurate responses, all powered by his vision for an accessible AI.";
+                    
+                    // We use a short delay to make it feel like the AI is "thinking"
+                    setTimeout(() => {
+                        displayMessage(responseText, 'model');
+                        chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+                        toggleLoading(false);
+                    }, 800); // 800ms delay
+                    
+                    return; // Stop the function here
+                }
+                // --- End of Easter Egg Check ---
+
+
+                const payload = {
+                    contents: chatHistory,
+                    tools: [{ "google_search": {} }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                };
+
+                const options = {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                };
+
+                try {
+                    const response = await fetchWithBackoff(apiUrl, options);
+                    
+                    if (!response.ok) {
+                        const errorBody = await response.text();
+                        throw new Error(`API Error ${response.status}: ${errorBody}`);
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+
+                    if (!candidate) {
+                        throw new Error("No valid response from API.");
+                    }
+                    
+                    if (candidate.finishReason === "SAFETY") {
+                        displayMessage("My response was blocked due to safety concerns. Please try a different query.", 'model');
+                        chatHistory.pop(); // Remove user's last message from history
+                        return;
+                    }
+                    
+                    const modelText = candidate.content?.parts?.[0]?.text;
+                    if (!modelText) {
+                        throw new Error("Empty response from model.");
+                    }
+
+                    // Extract sources
+                    let sources = [];
+                    const groundingMetadata = candidate.groundingMetadata;
+                    if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                        sources = groundingMetadata.groundingAttributions
+                            .map(attribution => ({
+                                uri: attribution.web?.uri,
+                                title: attribution.web?.title,
+                            }))
+                            .filter(source => source.uri);
+                    }
+
+                    // Display model message and sources
+                    displayMessage(modelText, 'model', sources);
+                    
+                    // Add model response to history
+                    chatHistory.push({ role: "model", parts: [{ text: modelText }] });
+
+                } catch (error) {
+                    console.error("Error running query:", error);
+                    displayMessage(`An error occurred: ${error.message}. Please try again.`, 'model');
+                    chatHistory.pop(); // Remove user's last message so they can retry
+                } finally {
+                    toggleLoading(false);
+                }
+            }
+
+            /**
+             * Fetches data with exponential backoff for retries.
+             * @param {string} url The URL to fetch.
+             * @param {object} options The fetch options.
+             * @param {number} maxRetries Maximum number of retries.
+             *E@returns {Promise<Response>}
+             */
+            async function fetchWithBackoff(url, options, maxRetries = 5) {
+                let delay = 1000; // 1 second
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+
+                        // Retry on specific server errors (e.g., 429 Too Many Requests, 5xx Server Errors)
+                        if ([429, 500, 503].includes(response.status)) {
+                            throw new Error(`Retryable error: ${response.status}`);
+                        }
+                        
+                        // If response is ok or a non-retryable error, return it
+                        return response;
+
+                    } catch (error) {
+                        if (i === maxRetries - 1) {
+                            // Last retry failed, throw the error
+                            throw error;
+                        }
+                        // Wait for the delay
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        // Increase delay for next retry
+                        delay *= 2;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
